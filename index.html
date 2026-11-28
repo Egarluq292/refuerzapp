@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2E8FB0">
+<title>Refuerzapp</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#F4F6FA; --card:#FFFFFF; --ink:#1F2A37; --muted:#6B7280; --line:#E5E8EF;
+  --brand:#2E8FB0; --brand2:#34B3A0;
+  --ref:#2E9E8F; --ref-bg:#E3F5F2;
+  --sus:#D98A1E; --sus-bg:#FDF1DF;
+  --cot:#7B61D9; --cot-bg:#EFEAFD;
+  --ok:#2F9E5B; --ok-bg:#E3F4EA;
+  --pen:#D9822B; --pen-bg:#FCEFE1;
+  --bad:#D2504B; --bad-bg:#FBE7E6;
+  --mid:#C9A227; --mid-bg:#FBF4DC;
+  --r:16px; --sh:0 1px 2px rgba(16,24,40,.06),0 4px 14px rgba(16,24,40,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(120deg,var(--brand2),var(--brand));color:#fff;padding:calc(env(safe-area-inset-top) + 12px) 16px 12px;display:flex;align-items:center;gap:10px}
+header img{width:30px;height:30px;border-radius:8px}
+header h1{font-size:19px;margin:0;font-weight:700;flex:1;letter-spacing:.2px}
+#estadoSync{font-size:12px;background:rgba(255,255,255,.2);padding:4px 10px;border-radius:999px;border:0;color:#fff;cursor:pointer}
+main{padding:14px 14px calc(96px + env(safe-area-inset-bottom));max-width:680px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--muted);padding:4px 0;cursor:pointer}
+nav button svg{width:24px;height:24px}
+nav button.act{color:var(--brand);font-weight:600}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:14px;margin-bottom:12px}
+.titulo{font-size:13px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.6px;margin:18px 4px 8px}
+.fila{display:flex;align-items:center;gap:10px}
+.entre{justify-content:space-between}
+.peq{font-size:13px;color:var(--muted)}
+.btn{border:0;border-radius:12px;padding:11px 16px;font-weight:600;cursor:pointer;background:var(--brand);color:#fff}
+.btn.sec{background:#EEF2F7;color:var(--ink)}
+.btn.peligro{background:var(--bad-bg);color:var(--bad)}
+.btn.bloque{width:100%;display:block}
+.btn:disabled{opacity:.5}
+.ico-btn{border:0;background:#EEF2F7;border-radius:10px;width:38px;height:38px;display:grid;place-items:center;cursor:pointer;flex:none}
+input[type=text],input[type=date],input[type=url],input[type=password],select,textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:11px 12px;background:#fff;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px rgba(46,143,176,.15)}
+textarea{min-height:96px;resize:vertical}
+label.lab{display:block;font-size:13px;font-weight:600;margin:12px 2px 6px}
+/* Selector segmentado */
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:#EEF2F7;border-radius:14px;padding:4px;gap:4px}
+.seg button{border:0;background:none;border-radius:10px;padding:10px 4px;font-weight:600;font-size:14px;cursor:pointer;color:var(--muted)}
+.seg button.act{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.1)}
+.seg.tipo button.act[data-v=refuerzo]{background:var(--ref);color:#fff}
+.seg.tipo button.act[data-v=sustitucion]{background:var(--sus);color:#fff}
+.seg.tipo button.act[data-v=cotutoria]{background:var(--cot);color:#fff}
+/* Chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:13px;cursor:pointer}
+.chip.act{background:var(--brand);border-color:var(--brand);color:#fff}
+.etq{display:inline-block;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px}
+.etq.refuerzo{background:var(--ref-bg);color:var(--ref)}
+.etq.sustitucion{background:var(--sus-bg);color:var(--sus)}
+.etq.cotutoria{background:var(--cot-bg);color:var(--cot)}
+.etq.ok{background:var(--ok-bg);color:var(--ok)}
+.etq.pen{background:var(--pen-bg);color:var(--pen)}
+.etq.gris{background:#EEF2F7;color:var(--muted)}
+/* Franjas */
+.franja{display:flex;gap:12px;align-items:stretch;cursor:pointer}
+.franja .hora{width:64px;flex:none;text-align:center;font-weight:700;font-size:14px;display:flex;flex-direction:column;justify-content:center;border-radius:12px;background:#F1F4F9}
+.franja .hora span{font-size:11px;font-weight:500;color:var(--muted)}
+.franja .info{flex:1;min-width:0}
+.franja .grupo{font-weight:700;font-size:16px}
+.franja.hecha .hora{background:var(--ok-bg);color:var(--ok)}
+.franja.libre .grupo{color:var(--muted);font-weight:500}
+.recreo{text-align:center;font-size:12px;color:var(--muted);margin:-2px 0 12px;letter-spacing:.5px}
+.navfecha{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.navfecha .centro{flex:1;text-align:center}
+.navfecha .dia{font-weight:700;font-size:17px}
+/* Alumnado en sesión */
+.alu{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.alu.off{opacity:.55;background:#FAFBFC}
+.alu .nombre{font-weight:600;flex:1;cursor:pointer;display:flex;align-items:center;gap:8px}
+.check{width:22px;height:22px;border-radius:7px;border:2px solid #C5CCD8;display:grid;place-items:center;flex:none}
+.alu:not(.off) .check{background:var(--brand);border-color:var(--brand)}
+.alu:not(.off) .check::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.part{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.part button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:600;cursor:pointer;color:var(--muted)}
+.part button.act[data-v=alta]{background:var(--ok);border-color:var(--ok);color:#fff}
+.part button.act[data-v=media]{background:var(--mid);border-color:var(--mid);color:#fff}
+.part button.act[data-v=baja]{background:var(--bad);border-color:var(--bad);color:#fff}
+.nota-alu{margin-top:8px}
+.nota-alu input{font-size:14px;padding:9px 10px}
+.enlace{background:none;border:0;color:var(--brand);font-weight:600;font-size:13px;cursor:pointer;padding:4px 0}
+/* Trabajo */
+.trab{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line)}
+.trab:last-child{border-bottom:0}
+.trab .txt{flex:1}
+.estado{border:0;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer;min-width:112px}
+.estado.conseguido{background:var(--ok-bg);color:var(--ok)}
+.estado.pendiente{background:var(--pen-bg);color:var(--pen)}
+.pend{border-left:4px solid var(--pen);background:#FFFBF6;border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.pend .acc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.pend .acc button{border:1px solid var(--line);background:#fff;border-radius:10px;padding:8px 2px;font-size:12px;font-weight:600;cursor:pointer}
+.pend .acc button.act[data-v=conseguido]{background:var(--ok);color:#fff;border-color:var(--ok)}
+.pend .acc button.act[data-v=sigue]{background:var(--pen);color:#fff;border-color:var(--pen)}
+.pend .acc button.act[data-v=descartado]{background:#8A94A6;color:#fff;border-color:#8A94A6}
+.pend.cerrado{border-left-color:var(--ok);background:#F7FBF8}
+.barra-guardar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;max-width:680px;margin:0 auto}
+.barra-guardar .btn{flex:1}
+body.en-sesion nav{display:none}
+/* Horario */
+.rejilla{display:grid;grid-template-columns:54px repeat(5,1fr);gap:4px;font-size:11px}
+.rejilla .cab{font-weight:700;text-align:center;padding:4px 0;color:var(--muted)}
+.rejilla .h{font-weight:600;color:var(--muted);display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.1}
+.rejilla .celda{min-height:56px;border-radius:10px;background:#F1F4F9;padding:4px;cursor:pointer;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;line-height:1.15;word-break:break-word}
+.rejilla .celda.refuerzo{background:var(--ref-bg);color:var(--ref)}
+.rejilla .celda.cotutoria{background:var(--cot-bg);color:var(--cot)}
+.rejilla .celda b{font-size:11px}
+/* Barras de participación */
+.barra{display:flex;height:10px;border-radius:999px;overflow:hidden;background:#EEF2F7;margin-top:6px}
+.barra i{display:block;height:100%}
+.leyenda{display:flex;gap:12px;font-size:12px;color:var(--muted);margin-top:6px;flex-wrap:wrap}
+.leyenda b{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+/* Modal */
+.velo{position:fixed;inset:0;background:rgba(15,23,42,.45);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.hoja{background:#fff;width:100%;max-width:680px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));max-height:88vh;overflow:auto}
+.hoja h3{margin:0 0 6px;font-size:18px}
+.aviso{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom));background:#1F2A37;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;z-index:60;box-shadow:var(--sh);max-width:90vw;text-align:center}
+.vacio{text-align:center;color:var(--muted);padding:26px 10px}
+.lista-item{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line);cursor:pointer}
+.lista-item:last-child{border-bottom:0}
+.punto{width:12px;height:12px;border-radius:50%;flex:none}
+.flecha{color:#B4BCC8;font-size:20px}
+.cifras{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.cifras div{background:#F4F6FA;border-radius:12px;padding:10px 4px}
+.cifras b{display:block;font-size:20px}
+.cifras span{font-size:11px;color:var(--muted)}
+.doc{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.doc:last-child{border-bottom:0}
+.doc a{color:var(--brand);font-weight:600;text-decoration:none;flex:1}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon.svg" alt="">
+  <h1>Refuerzapp</h1>
+  <button id="estadoSync" data-accion="sincronizar">Sin conexión</button>
+</header>
+<main id="main"></main>
+<nav id="nav">
+  <button data-vista="hoy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Hoy</button>
+  <button data-vista="pendientes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Pendientes</button>
+  <button data-vista="alumnado"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>Alumnado</button>
+  <button data-vista="informes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg>Informes</button>
+  <button data-vista="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Ajustes</button>
+</nav>
+
+<script>
+'use strict';
+const VERSION = '1.0.0';
+
+/* ================= Constantes ================= */
+const FRANJAS = [
+  {ini:'09:00', fin:'10:00', min:60},
+  {ini:'10:00', fin:'11:00', min:60},
+  {ini:'11:00', fin:'12:00', min:60},
+  {ini:'12:30', fin:'13:15', min:45},
+  {ini:'13:15', fin:'14:00', min:45},
+];
+const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
+const TIPOS = {refuerzo:'Refuerzo', sustitucion:'Sustitución', cotutoria:'Cotutoría'};
+const MODALIDADES = {individual:'Individual', grupo:'Grupo', flexible:'Agrupamiento flexible'};
+const PARTICIPACION = {alta:'Participa activamente', media:'Participación media', baja:'Poca participación'};
+const PART_CORTA = {alta:'Activa', media:'Media', baja:'Poca'};
+const AREAS = ['Crecimiento en Armonía','Descubrimiento y Exploración del Entorno','Comunicación y Representación de la Realidad'];
+const COLORES = ['#2E9E8F','#2E7FC2','#7B61D9','#D9822B','#D2504B','#C9A227','#3FA34D','#D94F8C'];
+const COLECCIONES = ['ajustes','trimestres','grupos','alumnos','horario','sesiones','pendientes','documentos'];
+
+/* ================= Estado y almacenamiento ================= */
+const LS = 'refuerzapp-datos';
+const LS_CONEX = 'refuerzapp-conexion';
+let db = cargar();
+let conexion = JSON.parse(localStorage.getItem(LS_CONEX) || '{"url":"","clave":""}');
+let vista = 'hoy';
+let fechaHoy = hoyISO();
+let sesionEdit = null;      // borrador de la sesión abierta
+let revisiones = {};        // pendienteId -> 'conseguido'|'sigue'|'descartado'
+let detalle = null;         // para subvistas (alumno, grupo, etc.)
+let sincronizando = false;
+
+function vacio(){ const o = {}; COLECCIONES.forEach(c => o[c] = {}); o._cambios = {}; o._ultimaSync = null; return o; }
+function cargar(){
+  try{
+    const d = JSON.parse(localStorage.getItem(LS));
+    if (d){ COLECCIONES.forEach(c => d[c] = d[c] || {}); d._cambios = d._cambios || {}; return d; }
+  }catch(e){}
+  const d = vacio();
+  sembrar(d);
+  return d;
+}
+function sembrar(d){
+  const ahora = Date.now();
+  // [Suposición] fechas aproximadas del curso 2026-2027 en Andalucía; se editan en Ajustes
+  [['t1','1.er trimestre','2026-09-10','2026-12-22'],['t2','2.º trimestre','2027-01-08','2027-03-19'],['t3','3.er trimestre','2027-03-29','2027-06-22']]
+    .forEach(([id,nombre,inicio,fin]) => d.trimestres[id] = {id,nombre,inicio,fin,curso:'2026-2027',act:ahora});
+  d.ajustes.general = {id:'general', docente:'', centro:'', act:ahora};
+}
+function guardarLocal(){ localStorage.setItem(LS, JSON.stringify(db)); }
+function lista(col){ return Object.values(db[col]).filter(r => !r.borrado); }
+function poner(col, rec){
+  rec.act = Date.now();
+  db[col][rec.id] = rec;
+  db._cambios[col] = db._cambios[col] || {};
+  db._cambios[col][rec.id] = true;
+  guardarLocal();
+  programarSync();
+}
+function borrar(col, id){ const r = db[col][id]; if (r){ r.borrado = true; poner(col, r); } }
+function uid(p){ return p + '_' + Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+
+/* ================= Utilidades ================= */
+function h(s){ return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function hoyISO(){ const d = new Date(); return iso(d); }
+function iso(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function deISO(s){ const [a,m,d] = s.split('-').map(Number); return new Date(a, m-1, d); }
+function sumarDias(s, n){ const d = deISO(s); d.setDate(d.getDate()+n); return iso(d); }
+function diaSemana(s){ const g = deISO(s).getDay(); return g === 0 ? 7 : g; } // 1 = lunes
+function fechaLarga(s){ const t = deISO(s).toLocaleDateString('es-ES', {weekday:'long', day:'numeric', month:'long'}); return t.charAt(0).toUpperCase() + t.slice(1); }
+function fechaCorta(s){ return deISO(s).toLocaleDateString('es-ES', {day:'numeric', month:'short'}); }
+function trimestreDe(s){ return lista('trimestres').find(t => s >= t.inicio && s <= t.fin) || null; }
+function grupo(id){ return db.grupos[id] && !db.grupos[id].borrado ? db.grupos[id] : null; }
+function alumnosDe(gid){ return lista('alumnos').filter(a => a.grupoId === gid).sort((a,b) => a.nombre.localeCompare(b.nombre, 'es')); }
+function horarioDe(tid, dia, f){ return lista('horario').find(x => x.trimestreId === tid && x.dia === dia && x.franja === f) || null; }
+function sesionId(fecha, f){ return 's_' + fecha + '_' + f; }
+function pendAbiertos(gid){ return lista('pendientes').filter(p => p.estado === 'abierto' && (!gid || p.grupoId === gid)).sort((a,b) => a.creado.localeCompare(b.creado)); }
+function diasDesde(s){ return Math.round((deISO(hoyISO()) - deISO(s)) / 86400000); }
+function aviso(t){ const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; document.body.appendChild(d); setTimeout(() => d.remove(), 2600); }
+function ajustes(){ return db.ajustes.general || {id:'general', docente:'', centro:''}; }
+
+/* ================= Sincronización con Google ================= */
+let temporizador = null;
+function programarSync(){ clearTimeout(temporizador); temporizador = setTimeout(sincronizar, 1500); pintarEstado(); }
+function hayCambios(){ return Object.values(db._cambios).some(o => Object.keys(o).length); }
+function pintarEstado(txt){
+  const b = document.getElementById('estadoSync');
+  if (txt){ b.textContent = txt; return; }
+  if (!conexion.url) b.textContent = 'Solo en este móvil';
+  else if (!navigator.onLine) b.textContent = 'Sin conexión';
+  else if (hayCambios()) b.textContent = 'Pendiente de guardar';
+  else b.textContent = 'Sincronizado ✓';
+}
+async function llamar(accion, datos){
+  if (!conexion.url) throw new Error('Configura la conexión con Google en Ajustes.');
+  const r = await fetch(conexion.url, {method:'POST', body: JSON.stringify({accion, clave: conexion.clave, ...datos})});
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.error || 'Error del servidor');
+  return j;
+}
+async function sincronizar(manual){
+  if (!conexion.url || sincronizando || !navigator.onLine){ pintarEstado(); return; }
+  sincronizando = true; pintarEstado('Sincronizando…');
+  try{
+    const cambios = {};
+    COLECCIONES.forEach(c => {
+      const ids = Object.keys(db._cambios[c] || {});
+      if (ids.length) cambios[c] = ids.map(id => db[c][id]).filter(Boolean);
+    });
+    const enviados = JSON.parse(JSON.stringify(db._cambios));
+    const j = await llamar('sync', {cambios});
+    // Quitar de la cola solo lo enviado
+    COLECCIONES.forEach(c => Object.keys(enviados[c] || {}).forEach(id => {
+      if (db[c][id] && cambios[c] && cambios[c].find(r => r.id === id && r.act === db[c][id].act)) delete db._cambios[c][id];
+    }));
+    // Mezclar lo recibido (gana la versión más reciente)
+    COLECCIONES.forEach(c => (j.datos[c] || []).forEach(r => {
+      const loc = db[c][r.id];
+      if (!loc || (r.act || 0) > (loc.act || 0)) db[c][r.id] = r;
+    }));
+    db._ultimaSync = Date.now();
+    guardarLocal();
+    if (!sesionEdit) pintar();
+    if (manual) aviso('Datos sincronizados');
+  }catch(e){
+    if (manual) aviso('No se pudo sincronizar: ' + e.message);
+  }finally{
+    sincronizando = false; pintarEstado();
+  }
+}
+window.addEventListener('online', () => sincronizar());
+window.addEventListener('offline', () => pintarEstado());
+
+/* ================= Navegación ================= */
+function irA(v){ vista = v; detalle = null; sesionEdit = null; document.body.classList.remove('en-sesion'); pintar(); window.scrollTo(0,0); }
+function pintar(){
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('act', b.dataset.vista === vista));
+  const m = document.getElementById('main');
+  quitarBarra();
+  if (sesionEdit){ m.innerHTML = vSesion(); ponerBarra(); return; }
+  m.innerHTML = ({hoy:vHoy, pendientes:vPendientes, alumnado:vAlumnado, informes:vInformes, ajustes:vAjustes})[vista]();
+}
+function quitarBarra(){ const b = document.querySelector('.barra-guardar'); if (b) b.remove(); }
+function ponerBarra(){
+  const b = document.createElement('div'); b.className = 'barra-guardar';
+  b.innerHTML = `<button class="btn sec" data-accion="cancelarSesion">Cancelar</button><button class="btn" data-accion="guardarSesion">Guardar sesión</button>`;
+  document.body.appendChild(b);
+}
+
+/* ================= Vista: HOY ================= */
+function vHoy(){
+  const dia = diaSemana(fechaHoy);
+  const t = trimestreDe(fechaHoy);
+  let html = `<div class="navfecha">
+    <button class="ico-btn" data-accion="dia" data-n="-1" aria-label="Día anterior">‹</button>
+    <div class="centro"><div class="dia">${h(fechaLarga(fechaHoy))}</div>
+      <div class="peq">${t ? h(t.nombre) : 'Fuera de los trimestres configurados'}${fechaHoy !== hoyISO() ? ' · <button class="enlace" data-accion="irHoy">Volver a hoy</button>' : ''}</div></div>
+    <button class="ico-btn" data-accion="dia" data-n="1" aria-label="Día siguiente">›</button>
+  </div>`;
+  if (!lista('grupos').length){
+    html += `<div class="card vacio"><p><b>¡Bienvenida a Refuerzapp!</b></p><p>Empieza en <b>Ajustes</b>: crea los grupos, añade el alumnado y rellena el horario del trimestre.</p><button class="btn" data-vista="ajustes">Ir a Ajustes</button></div>`;
+    return html;
+  }
+  if (dia > 5) return html + `<div class="card vacio">Fin de semana. ¡A descansar!</div>` + resumenPendientes();
+  FRANJAS.forEach((f, i) => {
+    if (i === 3) html += `<div class="recreo">— RECREO 12:00–12:30 —</div>`;
+    const s = db.sesiones[sesionId(fechaHoy, i)];
+    const ses = s && !s.borrado ? s : null;
+    const hz = t ? horarioDe(t.id, dia, i) : null;
+    const gid = ses ? ses.grupoId : hz ? hz.grupoId : null;
+    const g = gid ? grupo(gid) : null;
+    const tipo = ses ? ses.tipo : hz ? hz.tipo : null;
+    const npend = g ? pendAbiertos(g.id).length : 0;
+    html += `<div class="card franja ${ses ? 'hecha' : ''} ${g ? '' : 'libre'}" data-accion="abrirSesion" data-f="${i}">
+      <div class="hora">${f.ini}<span>${f.fin}</span></div>
+      <div class="info">
+        <div class="fila entre"><div class="grupo">${g ? h(g.nombre) : 'Sin grupo asignado'}</div>${tipo ? `<span class="etq ${tipo}">${TIPOS[tipo]}</span>` : ''}</div>
+        <div class="peq" style="margin-top:4px">${ses ? '✓ Registrada' + (ses.modalidad && ses.tipo !== 'sustitucion' ? ' · ' + MODALIDADES[ses.modalidad] : '') : g ? 'Toca para registrar' : 'Toca para registrar una sustitución u otra sesión'}${npend ? ` · <span style="color:var(--pen);font-weight:600">${npend} pendiente${npend>1?'s':''}</span>` : ''}</div>
+      </div>
+      <div class="flecha">›</div>
+    </div>`;
+  });
+  return html;
+}
+function resumenPendientes(){
+  const n = pendAbiertos().length;
+  return n ? `<div class="card fila entre" data-vista="pendientes" style="cursor:pointer"><div><b>${n}</b> trabajo${n>1?'s':''} pendiente${n>1?'s':''}</div><div class="flecha">›</div></div>` : '';
+}
+
+/* ================= Vista: SESIÓN ================= */
+function abrirSesion(f){
+  const id = sesionId(fechaHoy, f);
+  const exist = db.sesiones[id] && !db.sesiones[id].borrado ? db.sesiones[id] : null;
+  const t = trimestreDe(fechaHoy);
+  const hz = t ? horarioDe(t.id, diaSemana(fechaHoy), f) : null;
+  if (exist){
+    sesionEdit = JSON.parse(JSON.stringify(exist));
+  } else {
+    const gid = hz ? hz.grupoId : (lista('grupos')[0] || {}).id;
+    sesionEdit = {id, fecha:fechaHoy, franja:f, grupoId:gid, tipo: hz ? hz.tipo : 'sustitucion', modalidad: hz ? (hz.modalidad || 'grupo') : 'grupo',
+      alumnos:{}, areas:[], trabajo:[], observaciones:'', sustituye:'', revisados:{}};
+    prepararAlumnos();
+  }
+  revisiones = Object.assign({}, sesionEdit.revisados || {});
+  document.body.classList.add('en-sesion');
+  pintar(); window.scrollTo(0,0);
+}
+function prepararAlumnos(){
+  const s = sesionEdit; const al = {};
+  alumnosDe(s.grupoId).forEach(a => {
+    const prev = s.alumnos[a.id];
+    al[a.id] = prev || {presente: s.modalidad === 'grupo', part:'', nota:''};
+  });
+  s.alumnos = al;
+}
+function vSesion(){
+  const s = sesionEdit; const f = FRANJAS[s.franja];
+  const sus = s.tipo === 'sustitucion';
+  const grupos = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  let html = `<div class="fila" style="margin-bottom:12px"><div style="flex:1"><div style="font-weight:700;font-size:17px">${h(fechaLarga(s.fecha))}</div><div class="peq">${f.ini} – ${f.fin}</div></div></div>
+  <div class="seg tipo">${Object.entries(TIPOS).map(([k,v]) => `<button data-accion="tipo" data-v="${k}" class="${s.tipo===k?'act':''}">${v}</button>`).join('')}</div>
+  <label class="lab">Curso / grupo</label>
+  <select data-campo="grupoId">${grupos.map(g => `<option value="${g.id}" ${g.id===s.grupoId?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>`;
+  if (sus){
+    html += `<label class="lab">¿A quién sustituyes?</label><input type="text" data-campo="sustituye" value="${h(s.sustituye)}" placeholder="Nombre del maestro o maestra (opcional)">`;
+  } else {
+    html += `<label class="lab">Tipo de apoyo</label>
+    <div class="seg">${Object.entries(MODALIDADES).map(([k,v]) => `<button data-accion="modalidad" data-v="${k}" class="${s.modalidad===k?'act':''}" style="font-size:13px">${v === 'Agrupamiento flexible' ? 'Agrup. flexible' : v}</button>`).join('')}</div>`;
+  }
+  // Pendientes del grupo
+  const pends = lista('pendientes').filter(p => p.grupoId === s.grupoId && (p.estado === 'abierto' || revisiones[p.id] || (s.revisados||{})[p.id]) && p.sesionOrigen !== s.id);
+  if (pends.length){
+    html += `<div class="titulo">Pendiente de otras sesiones</div>`;
+    pends.forEach(p => {
+      const r = revisiones[p.id] || '';
+      html += `<div class="pend"><div><b>${h(p.texto)}</b></div><div class="peq">Desde el ${h(fechaCorta(p.creado))}${p.alumnos && p.alumnos.length ? ' · ' + h(nombres(p.alumnos)) : ''}</div>
+      <div class="acc">${[['conseguido','✓ Conseguido'],['sigue','Sigue pendiente'],['descartado','Descartar']].map(([k,v]) => `<button data-accion="revisar" data-id="${p.id}" data-v="${k}" class="${r===k?'act':''}">${v}</button>`).join('')}</div></div>`;
+    });
+  }
+  // Alumnado
+  if (!sus){
+    const als = alumnosDe(s.grupoId);
+    const pistas = {individual:'Toca a la alumna o el alumno que atiendes.', grupo:'Todo el grupo marcado. Toca un nombre para quitarlo (ausencia).', flexible:'Marca el alumnado del agrupamiento.'};
+    html += `<div class="titulo">Alumnado y participación</div><div class="card">`;
+    if (!als.length){
+      html += `<div class="peq">Este grupo no tiene alumnado. Añádelo en Ajustes → Alumnado.</div>`;
+    } else {
+      html += `<div class="peq" style="margin-bottom:8px">${pistas[s.modalidad]}</div>`;
+      const presentes = als.filter(a => s.alumnos[a.id] && s.alumnos[a.id].presente);
+      if (presentes.length > 1) html += `<div class="fila entre" style="margin-bottom:10px"><span class="peq">Marcar a todos:</span><div class="part" style="margin:0;flex:1;max-width:260px">${['alta','media','baja'].map(k => `<button data-accion="partTodos" data-v="${k}">${PART_CORTA[k]}</button>`).join('')}</div></div>`;
+      als.forEach(a => {
+        const st = s.alumnos[a.id] || {presente:false, part:'', nota:''};
+        html += `<div class="alu ${st.presente?'':'off'}"><div class="fila"><div class="nombre" data-accion="presente" data-id="${a.id}"><span class="check"></span>${h(a.nombre)}</div>
+          ${st.presente ? `<button class="enlace" data-accion="verNota" data-id="${a.id}">${st.nota ? 'Nota ✎' : '+ Nota'}</button>` : ''}</div>
+          ${st.presente ? `<div class="part">${['alta','media','baja'].map(k => `<button data-accion="part" data-id="${a.id}" data-v="${k}" class="${st.part===k?'act':''}">${PART_CORTA[k]}</button>`).join('')}</div>
+          ${st.nota || st._abierta ? `<div class="nota-alu"><input type="text" data-nota="${a.id}" value="${h(st.nota)}" placeholder="Observación sobre ${h(a.nombre.split(' ')[0])}"></div>` : ''}` : ''}
+        </div>`;
+      });
+    }
+    html += `</div>`;
+  }
+  // Áreas
+  html += `<div class="titulo">Áreas trabajadas</div><div class="chips">${AREAS.map(a => `<button class="chip ${s.areas.includes(a)?'act':''}" data-accion="area" data-v="${h(a)}">${h(a)}</button>`).join('')}</div>`;
+  // Trabajo
+  html += `<div class="titulo">Trabajo de hoy</div><div class="card">
+    ${s.trabajo.length ? s.trabajo.map(t => `<div class="trab"><div class="txt">${h(t.texto)}</div>
+      <button class="estado ${t.estado}" data-accion="estadoTrab" data-id="${t.id}">${t.estado==='conseguido'?'✓ Conseguido':'⏳ Pendiente'}</button>
+      <button class="ico-btn" data-accion="quitarTrab" data-id="${t.id}" aria-label="Quitar" style="width:32px;height:32px">✕</button></div>`).join('') : '<div class="peq">Añade lo que has trabajado. Toca el estado para cambiarlo entre Conseguido y Pendiente; lo pendiente te aparecerá en las próximas sesiones de este grupo.</div>'}
+    <div class="fila" style="margin-top:10px"><input type="text" id="nuevoTrab" placeholder="Ej.: Grafía de la letra M"><button class="ico-btn" data-accion="addTrab" aria-label="Añadir" style="background:var(--brand);color:#fff;font-size:20px">+</button></div>
+  </div>`;
+  html += `<div class="titulo">Observaciones</div><textarea data-campo="observaciones" placeholder="Cómo ha ido la sesión, incidencias, coordinación con la tutora…">${h(s.observaciones)}</textarea>`;
+  if (db.sesiones[s.id] && !db.sesiones[s.id].borrado) html += `<button class="btn peligro bloque" style="margin-top:18px" data-accion="borrarSesion">Eliminar esta sesión</button>`;
+  return html;
+}
+function nombres(ids){ return ids.map(id => db.alumnos[id] ? db.alumnos[id].nombre.split(' ')[0] : '').filter(Boolean).join(', '); }
+function leerCampos(){
+  if (!sesionEdit) return;
+  document.querySelectorAll('[data-campo]').forEach(el => { sesionEdit[el.dataset.campo] = el.value; });
+  document.querySelectorAll('[data-nota]').forEach(el => { const st = sesionEdit.alumnos[el.dataset.nota]; if (st) st.nota = el.value.trim(); });
+}
+function guardarSesion(){
+  leerCampos();
+  const pendTxt = document.getElementById('nuevoTrab');
+  if (pendTxt && pendTxt.value.trim()) addTrabajo(pendTxt.value.trim());
+  const s = sesionEdit;
+  if (!s.grupoId){ aviso('Elige un grupo'); return; }
+  if (s.tipo !== 'sustitucion' && s.modalidad === 'individual' && !Object.values(s.alumnos).some(a => a.presente)){ aviso('Marca qué alumno o alumna atiendes'); return; }
+  // Limpiar campos temporales
+  Object.values(s.alumnos).forEach(a => delete a._abierta);
+  s.revisados = Object.assign({}, revisiones);
+  const presentes = Object.keys(s.alumnos).filter(id => s.alumnos[id].presente);
+  // Trabajo pendiente -> elementos pendientes
+  s.trabajo.forEach(t => {
+    const pid = 'p_' + t.id;
+    const p = db.pendientes[pid];
+    if (t.estado === 'pendiente'){
+      if (!p || p.borrado){
+        poner('pendientes', {id:pid, grupoId:s.grupoId, texto:t.texto, alumnos: s.modalidad !== 'grupo' ? presentes : [], creado:s.fecha, sesionOrigen:s.id, estado:'abierto'});
+      } else if (p.texto !== t.texto || p.grupoId !== s.grupoId){ p.texto = t.texto; p.grupoId = s.grupoId; poner('pendientes', p); }
+    } else if (p && !p.borrado && p.sesionOrigen === s.id && p.estado === 'abierto'){
+      borrar('pendientes', pid);
+    }
+  });
+  // Pendientes eliminados de la lista de trabajo
+  lista('pendientes').filter(p => p.sesionOrigen === s.id && !s.trabajo.find(t => 'p_' + t.id === p.id)).forEach(p => borrar('pendientes', p.id));
+  // Revisiones de pendientes anteriores
+  Object.entries(revisiones).forEach(([pid, r]) => {
+    const p = db.pendientes[pid]; if (!p) return;
+    if (r === 'conseguido' || r === 'descartado'){ if (p.estado !== r || p.sesionCierre !== s.id){ p.estado = r; p.cerrado = s.fecha; p.sesionCierre = s.id; poner('pendientes', p); } }
+    else if (r === 'sigue' && p.sesionCierre === s.id){ p.estado = 'abierto'; delete p.cerrado; delete p.sesionCierre; poner('pendientes', p); }
+  });
+  poner('sesiones', s);
+  aviso('Sesión guardada');
+  sesionEdit = null; document.body.classList.remove('en-sesion'); pintar(); window.scrollTo(0,0);
+}
+function addTrabajo(txt){ sesionEdit.trabajo.push({id: uid('t'), texto: txt, estado: 'conseguido'}); }
+
+/* ================= Vista: PENDIENTES ================= */
+let filtroPend = '';
+let verCerrados = false;
+function vPendientes(){
+  const grupos = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  let html = `<div class="chips" style="margin-bottom:12px"><button class="chip ${!filtroPend?'act':''}" data-accion="filtroPend" data-v="">Todos</button>${grupos.map(g => `<button class="chip ${filtroPend===g.id?'act':''}" data-accion="filtroPend" data-v="${g.id}">${h(g.nombre)}</button>`).join('')}</div>`;
+  const abiertos = pendAbiertos(filtroPend || null);
+  html += `<div class="fila entre"><div class="titulo" style="margin-top:4px">Abiertos (${abiertos.length})</div><button class="enlace" data-accion="nuevoPend">+ Añadir</button></div>`;
+  if (!abiertos.length) html += `<div class="card vacio">No hay trabajo pendiente${filtroPend ? ' en este grupo' : ''}. 🎉</div>`;
+  abiertos.forEach(p => {
+    const g = grupo(p.grupoId); const d = diasDesde(p.creado);
+    html += `<div class="pend"><div class="fila entre"><b>${h(p.texto)}</b>${!filtroPend && g ? `<span class="etq gris">${h(g.nombre)}</span>` : ''}</div>
+      <div class="peq">Desde el ${h(fechaCorta(p.creado))} (${d === 0 ? 'hoy' : d === 1 ? 'hace 1 día' : 'hace ' + d + ' días'})${p.alumnos && p.alumnos.length ? ' · ' + h(nombres(p.alumnos)) : ''}</div>
+      <div class="acc"><button data-accion="cerrarPend" data-id="${p.id}" data-v="conseguido">✓ Conseguido</button><button data-accion="editarPend" data-id="${p.id}">Editar</button><button data-accion="cerrarPend" data-id="${p.id}" data-v="descartado">Descartar</button></div></div>`;
+  });
+  const cerrados = lista('pendientes').filter(p => p.estado !== 'abierto' && (!filtroPend || p.grupoId === filtroPend)).sort((a,b) => (b.cerrado||'').localeCompare(a.cerrado||''));
+  if (cerrados.length){
+    html += `<button class="enlace" style="margin-top:10px" data-accion="verCerrados">${verCerrados ? 'Ocultar' : 'Ver'} conseguidos y descartados (${cerrados.length})</button>`;
+    if (verCerrados) cerrados.slice(0, 60).forEach(p => {
+      html += `<div class="pend cerrado"><div class="fila entre"><b>${h(p.texto)}</b><span class="etq ${p.estado==='conseguido'?'ok':'gris'}">${p.estado==='conseguido'?'Conseguido':'Descartado'}</span></div>
+        <div class="peq">${h(fechaCorta(p.creado))} → ${h(fechaCorta(p.cerrado || p.creado))} · <button class="enlace" data-accion="reabrirPend" data-id="${p.id}">Reabrir</button></div></div>`;
+    });
+  }
+  return html;
+}
+
+/* ================= Vista: ALUMNADO ================= */
+function vAlumnado(){
+  if (detalle && detalle.alumno) return vFichaAlumno(detalle.alumno);
+  const grupos = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  if (!grupos.length) return `<div class="card vacio">Aún no hay grupos. Créalos en Ajustes.</div>`;
+  let html = '';
+  grupos.forEach(g => {
+    const als = alumnosDe(g.id);
+    html += `<div class="titulo"><span class="punto" style="display:inline-block;background:${g.color};margin-right:6px;vertical-align:-1px"></span>${h(g.nombre)} · ${als.length}</div><div class="card" style="padding:4px 14px">`;
+    if (!als.length) html += `<div class="peq" style="padding:10px 0">Sin alumnado.</div>`;
+    als.forEach(a => {
+      const st = estadisticasAlumno(a.id);
+      html += `<div class="lista-item" data-accion="fichaAlumno" data-id="${a.id}"><div style="flex:1"><div style="font-weight:600">${h(a.nombre)}</div>
+        ${st.n ? barraPart(st) : '<div class="peq">Sin sesiones aún</div>'}</div><div class="peq">${st.n} ses.</div><div class="flecha">›</div></div>`;
+    });
+    html += `</div>`;
+  });
+  return html;
+}
+function estadisticasAlumno(aid, desde, hasta){
+  const r = {n:0, alta:0, media:0, baja:0, notas:[]};
+  lista('sesiones').forEach(s => {
+    if (desde && (s.fecha < desde || s.fecha > hasta)) return;
+    const st = s.alumnos && s.alumnos[aid];
+    if (st && st.presente){ r.n++; if (st.part) r[st.part]++; if (st.nota) r.notas.push({fecha:s.fecha, nota:st.nota}); }
+  });
+  r.notas.sort((a,b) => b.fecha.localeCompare(a.fecha));
+  return r;
+}
+function barraPart(st){
+  const tot = st.alta + st.media + st.baja;
+  if (!tot) return '<div class="peq">Sin valoración de participación</div>';
+  const p = k => (st[k] / tot * 100).toFixed(1) + '%';
+  return `<div class="barra"><i style="width:${p('alta')};background:var(--ok)"></i><i style="width:${p('media')};background:var(--mid)"></i><i style="width:${p('baja')};background:var(--bad)"></i></div>`;
+}
+function vFichaAlumno(aid){
+  const a = db.alumnos[aid]; const g = grupo(a.grupoId); const st = estadisticasAlumno(aid);
+  const pends = pendAbiertos(a.grupoId).filter(p => !p.alumnos || !p.alumnos.length || p.alumnos.includes(aid));
+  let html = `<button class="enlace" data-accion="volverAlumnado">‹ Alumnado</button>
+  <div class="card"><div style="font-size:20px;font-weight:700">${h(a.nombre)}</div><div class="peq">${g ? h(g.nombre) : ''}</div>
+    <div class="cifras" style="margin-top:12px"><div><b>${st.n}</b><span>Sesiones</span></div><div><b>${st.alta}</b><span>Participa activamente</span></div><div><b>${st.baja}</b><span>Poca participación</span></div></div>
+    ${barraPart(st)}<div class="leyenda"><span><b style="background:var(--ok)"></b>Activa ${st.alta}</span><span><b style="background:var(--mid)"></b>Media ${st.media}</span><span><b style="background:var(--bad)"></b>Poca ${st.baja}</span></div>
+  </div>`;
+  html += `<div class="titulo">Pendiente (${pends.length})</div>`;
+  html += pends.length ? `<div class="card">${pends.map(p => `<div class="trab"><div class="txt">${h(p.texto)}</div><span class="peq">${h(fechaCorta(p.creado))}</span></div>`).join('')}</div>` : `<div class="card peq">Nada pendiente.</div>`;
+  html += `<div class="titulo">Observaciones individuales</div>`;
+  html += st.notas.length ? `<div class="card">${st.notas.map(n => `<div class="trab"><div class="txt">${h(n.nota)}</div><span class="peq">${h(fechaCorta(n.fecha))}</span></div>`).join('')}</div>` : `<div class="card peq">Sin observaciones individuales. Puedes añadirlas en cada sesión con «+ Nota».</div>`;
+  return html;
+}
+
+/* ================= Vista: INFORMES ================= */
+function vInformes(){
+  const t = trimestreDe(hoyISO()) || lista('trimestres')[0];
+  const trims = lista('trimestres').sort((a,b) => a.inicio.localeCompare(b.inicio));
+  const docs = lista('documentos').sort((a,b) => (b.act||0) - (a.act||0)).slice(0, 15);
+  // Dedicación del trimestre en curso
+  let resumen = '';
+  if (t){
+    const ses = lista('sesiones').filter(s => s.fecha >= t.inicio && s.fecha <= t.fin);
+    const horas = k => (ses.filter(s => s.tipo === k).reduce((m, s) => m + FRANJAS[s.franja].min, 0) / 60).toLocaleString('es-ES', {maximumFractionDigits:1});
+    resumen = `<div class="card"><div class="fila entre"><b>${h(t.nombre)}</b><span class="peq">${ses.length} sesiones</span></div>
+      <div class="cifras" style="margin-top:10px"><div><b style="color:var(--ref)">${horas('refuerzo')} h</b><span>Refuerzo</span></div><div><b style="color:var(--sus)">${horas('sustitucion')} h</b><span>Sustitución</span></div><div><b style="color:var(--cot)">${horas('cotutoria')} h</b><span>Cotutoría</span></div></div></div>`;
+  }
+  return `${resumen}
+  <div class="titulo">Resumen diario</div>
+  <div class="card"><div class="peq">Crea (o actualiza) en Google Docs el resumen del día: lo trabajado, la participación, las observaciones y lo que queda pendiente.</div>
+    <label class="lab">Día</label><input type="date" id="fechaResumen" value="${fechaHoy}">
+    <button class="btn bloque" style="margin-top:12px" data-accion="resumenDiario">Generar resumen del día</button></div>
+  <div class="titulo">Informe trimestral</div>
+  <div class="card"><div class="peq">Documento extenso: dedicación por tipo y grupo, seguimiento individual del alumnado, logros, pendientes, sustituciones y un apartado de valoración para completar.</div>
+    <label class="lab">Trimestre</label><select id="trimInforme">${trims.map(x => `<option value="${x.id}" ${t && x.id===t.id?'selected':''}>${h(x.nombre)} (${h(fechaCorta(x.inicio))} – ${h(fechaCorta(x.fin))})</option>`).join('')}</select>
+    <button class="btn bloque" style="margin-top:12px" data-accion="informeTrimestral">Generar informe trimestral</button></div>
+  <div class="titulo">Documentos generados</div>
+  <div class="card">${docs.length ? docs.map(d => `<div class="doc"><a href="${h(d.url)}" target="_blank" rel="noopener">${h(d.nombre)}</a><span class="peq">${new Date(d.act).toLocaleDateString('es-ES')}</span></div>`).join('') : '<div class="peq">Aún no has generado documentos.</div>'}</div>`;
+}
+async function generarDoc(accion, datos, btn){
+  if (!conexion.url){ aviso('Primero conecta la app con Google en Ajustes'); return; }
+  btn.disabled = true; const txt = btn.textContent; btn.textContent = 'Generando…';
+  try{
+    await sincronizar();
+    const j = await llamar(accion, datos);
+    poner('documentos', {id: j.docId, nombre: j.nombre, url: j.url});
+    aviso('Documento listo');
+    pintar();
+    window.open(j.url, '_blank');
+  }catch(e){ aviso('Error: ' + e.message); btn.disabled = false; btn.textContent = txt; }
+}
+
+/* ================= Vista: AJUSTES ================= */
+let secAjustes = '';
+function vAjustes(){
+  if (secAjustes === 'grupos') return vAjGrupos();
+  if (secAjustes === 'alumnado') return vAjAlumnado();
+  if (secAjustes === 'horario') return vAjHorario();
+  if (secAjustes === 'trimestres') return vAjTrimestres();
+  if (secAjustes === 'conexion') return vAjConexion();
+  const a = ajustes();
+  const fila = (k, t, sub) => `<div class="lista-item" data-accion="secAjustes" data-v="${k}"><div style="flex:1"><div style="font-weight:600">${t}</div><div class="peq">${sub}</div></div><div class="flecha">›</div></div>`;
+  return `<div class="titulo">Datos para los informes</div>
+  <div class="card"><label class="lab" style="margin-top:0">Maestra</label><input type="text" id="ajDocente" value="${h(a.docente)}" placeholder="Nombre y apellidos">
+  <label class="lab">Centro</label><input type="text" id="ajCentro" value="${h(a.centro)}" placeholder="CEIP…">
+  <button class="btn sec bloque" style="margin-top:12px" data-accion="guardarAjustes">Guardar</button></div>
+  <div class="titulo">Configuración</div>
+  <div class="card" style="padding:4px 14px">
+    ${fila('grupos','Grupos', lista('grupos').length + ' grupos')}
+    ${fila('alumnado','Alumnado', lista('alumnos').length + ' alumnos y alumnas')}
+    ${fila('horario','Horario por trimestre','Se rellena solo cada día')}
+    ${fila('trimestres','Trimestres','Fechas de inicio y fin')}
+    ${fila('conexion','Conexión con Google', conexion.url ? 'Conectada' : 'Sin conectar: los datos solo están en este móvil')}
+  </div>
+  <div class="titulo">Copia de seguridad</div>
+  <div class="card fila"><button class="btn sec" style="flex:1" data-accion="exportar">Exportar</button><button class="btn sec" style="flex:1" data-accion="importar">Importar</button></div>
+  <p class="peq" style="text-align:center">Refuerzapp ${VERSION}</p>`;
+}
+function volverAj(t){ return `<button class="enlace" data-accion="secAjustes" data-v="">‹ Ajustes</button><div class="titulo" style="margin-top:6px">${t}</div>`; }
+function vAjGrupos(){
+  const gs = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  return volverAj('Grupos') + `<div class="card" style="padding:4px 14px">${gs.length ? gs.map(g => `<div class="lista-item" data-accion="editarGrupo" data-id="${g.id}"><span class="punto" style="background:${g.color}"></span><div style="flex:1;font-weight:600">${h(g.nombre)}</div><span class="peq">${alumnosDe(g.id).length} al.</span><div class="flecha">›</div></div>`).join('') : '<div class="peq" style="padding:12px 0">Ningún grupo todavía.</div>'}</div>
+  <button class="btn bloque" data-accion="editarGrupo" data-id="">+ Nuevo grupo</button>`;
+}
+function vAjAlumnado(){
+  const gs = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  if (!gs.length) return volverAj('Alumnado') + `<div class="card vacio">Crea antes algún grupo.</div>`;
+  return volverAj('Alumnado') + gs.map(g => `<div class="card"><div class="fila entre"><b>${h(g.nombre)}</b><button class="enlace" data-accion="pegarLista" data-id="${g.id}">+ Añadir alumnado</button></div>
+    ${alumnosDe(g.id).map(a => `<div class="trab"><div class="txt">${h(a.nombre)}</div><button class="ico-btn" style="width:32px;height:32px" data-accion="editarAlumno" data-id="${a.id}" aria-label="Editar">✎</button></div>`).join('') || '<div class="peq" style="margin-top:6px">Sin alumnado.</div>'}</div>`).join('');
+}
+let trimHorario = null;
+function vAjHorario(){
+  const trims = lista('trimestres').sort((a,b) => a.inicio.localeCompare(b.inicio));
+  if (!trimHorario) trimHorario = (trimestreDe(hoyISO()) || trims[0] || {}).id;
+  let html = volverAj('Horario') + `<div class="chips" style="margin-bottom:12px">${trims.map(t => `<button class="chip ${t.id===trimHorario?'act':''}" data-accion="trimHorario" data-v="${t.id}">${h(t.nombre)}</button>`).join('')}</div>
+  <div class="card"><div class="rejilla"><div></div>${DIAS.map(d => `<div class="cab">${d.slice(0,3)}</div>`).join('')}`;
+  FRANJAS.forEach((f, i) => {
+    html += `<div class="h">${f.ini}<br>${f.fin}</div>`;
+    for (let d = 1; d <= 5; d++){
+      const x = horarioDe(trimHorario, d, i); const g = x ? grupo(x.grupoId) : null;
+      html += `<div class="celda ${g ? x.tipo : ''}" data-accion="celdaHorario" data-d="${d}" data-f="${i}">${g ? `<b>${h(g.nombre)}</b><span>${x.tipo === 'cotutoria' ? 'Cotut.' : 'Ref.'}${x.modalidad ? ' · ' + ({individual:'Ind.', grupo:'Gr.', flexible:'Flex.'})[x.modalidad] : ''}</span>` : '<span style="color:#B4BCC8">+</span>'}</div>`;
+    }
+  });
+  html += `</div><p class="peq" style="margin-bottom:0">Las sustituciones no se programan: se registran el día que ocurren tocando una franja.</p></div>
+  <button class="btn sec bloque" data-accion="copiarHorario">Copiar el horario del trimestre anterior</button>`;
+  return html;
+}
+function vAjTrimestres(){
+  const trims = lista('trimestres').sort((a,b) => a.inicio.localeCompare(b.inicio));
+  return volverAj('Trimestres') + trims.map(t => `<div class="card"><b>${h(t.nombre)}</b>
+    <div class="fila" style="margin-top:8px"><div style="flex:1"><label class="lab" style="margin-top:0">Inicio</label><input type="date" data-trim="${t.id}" data-k="inicio" value="${t.inicio}"></div>
+    <div style="flex:1"><label class="lab" style="margin-top:0">Fin</label><input type="date" data-trim="${t.id}" data-k="fin" value="${t.fin}"></div></div></div>`).join('')
+    + `<button class="btn bloque" data-accion="guardarTrimestres">Guardar fechas</button>`;
+}
+function vAjConexion(){
+  return volverAj('Conexión con Google') + `<div class="card">
+    <p class="peq" style="margin-top:0">Pega la dirección de la aplicación web de Apps Script y la clave que pusiste en el código. Así los datos se guardan en la hoja de Google y se pueden generar los documentos.</p>
+    <label class="lab">Dirección (URL /exec)</label><input type="url" id="cxUrl" value="${h(conexion.url)}" placeholder="https://script.google.com/macros/s/…/exec">
+    <label class="lab">Clave</label><input type="password" id="cxClave" value="${h(conexion.clave)}">
+    <div class="fila" style="margin-top:14px"><button class="btn sec" style="flex:1" data-accion="probarConexion">Probar</button><button class="btn" style="flex:1" data-accion="guardarConexion">Guardar</button></div>
+  </div>`;
+}
+
+/* ================= Hojas modales ================= */
+function modal(html, alMontar){
+  const v = document.createElement('div'); v.className = 'velo';
+  v.innerHTML = `<div class="hoja">${html}</div>`;
+  v.addEventListener('click', e => { if (e.target === v) v.remove(); });
+  document.body.appendChild(v);
+  if (alMontar) alMontar(v);
+  return v;
+}
+function modalGrupo(id){
+  const g = id ? db.grupos[id] : {id: uid('g'), nombre:'', color: COLORES[lista('grupos').length % COLORES.length]};
+  let color = g.color;
+  const v = modal(`<h3>${id ? 'Editar grupo' : 'Nuevo grupo'}</h3>
+    <label class="lab">Nombre</label><input type="text" id="mgNombre" value="${h(g.nombre)}" placeholder="Ej.: Infantil 4 años B">
+    <label class="lab">Color</label><div class="chips" id="mgColores">${COLORES.map(c => `<button class="chip" data-c="${c}" style="width:36px;height:36px;padding:0;background:${c};border:3px solid ${c===color?'#1F2A37':'#fff'}"></button>`).join('')}</div>
+    <div class="fila" style="margin-top:18px">${id ? '<button class="btn peligro" id="mgBorrar">Eliminar</button>' : ''}<button class="btn sec" style="flex:1" id="mgCancelar">Cancelar</button><button class="btn" style="flex:1" id="mgOk">Guardar</button></div>`);
+  v.querySelector('#mgColores').onclick = e => { const c = e.target.dataset.c; if (!c) return; color = c; v.querySelectorAll('#mgColores button').forEach(b => b.style.borderColor = b.dataset.c === c ? '#1F2A37' : '#fff'); };
+  v.querySelector('#mgCancelar').onclick = () => v.remove();
+  v.querySelector('#mgOk').onclick = () => {
+    const n = v.querySelector('#mgNombre').value.trim(); if (!n){ aviso('Escribe un nombre'); return; }
+    poner('grupos', Object.assign({}, g, {nombre:n, color})); v.remove(); pintar();
+  };
+  if (id) v.querySelector('#mgBorrar').onclick = () => {
+    if (!confirm('¿Eliminar el grupo «' + g.nombre + '»? Su alumnado también se ocultará.')) return;
+    alumnosDe(id).forEach(a => borrar('alumnos', a.id));
+    lista('horario').filter(x => x.grupoId === id).forEach(x => borrar('horario', x.id));
+    borrar('grupos', id); v.remove(); pintar();
+  };
+}
+function modalPegarLista(gid){
+  const v = modal(`<h3>Añadir alumnado</h3><p class="peq">Escribe o pega los nombres, uno por línea.</p>
+    <textarea id="mlTexto" style="min-height:180px" placeholder="Lucía García Pérez&#10;Hugo Martínez López"></textarea>
+    <div class="fila" style="margin-top:14px"><button class="btn sec" style="flex:1" id="mlCancelar">Cancelar</button><button class="btn" style="flex:1" id="mlOk">Añadir</button></div>`);
+  v.querySelector('#mlCancelar').onclick = () => v.remove();
+  v.querySelector('#mlOk').onclick = () => {
+    const nombres = v.querySelector('#mlTexto').value.split(/\r?\n/).map(s => s.replace(/^\s*\d+[\.\-\)]\s*/, '').trim()).filter(Boolean);
+    const existentes = new Set(alumnosDe(gid).map(a => a.nombre.toLowerCase()));
+    let n = 0;
+    nombres.forEach(nom => { if (!existentes.has(nom.toLowerCase())){ poner('alumnos', {id: uid('a'), grupoId: gid, nombre: nom}); n++; } });
+    v.remove(); aviso(n + ' añadido' + (n === 1 ? '' : 's')); pintar();
+  };
+}
+function modalAlumno(id){
+  const a = db.alumnos[id];
+  const gs = lista('grupos');
+  const v = modal(`<h3>Editar alumno/a</h3><label class="lab">Nombre</label><input type="text" id="maNombre" value="${h(a.nombre)}">
+    <label class="lab">Grupo</label><select id="maGrupo">${gs.map(g => `<option value="${g.id}" ${g.id===a.grupoId?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>
+    <div class="fila" style="margin-top:18px"><button class="btn peligro" id="maBorrar">Eliminar</button><button class="btn sec" style="flex:1" id="maCancelar">Cancelar</button><button class="btn" style="flex:1" id="maOk">Guardar</button></div>`);
+  v.querySelector('#maCancelar').onclick = () => v.remove();
+  v.querySelector('#maOk').onclick = () => { const n = v.querySelector('#maNombre').value.trim(); if (!n) return; a.nombre = n; a.grupoId = v.querySelector('#maGrupo').value; poner('alumnos', a); v.remove(); pintar(); };
+  v.querySelector('#maBorrar').onclick = () => { if (confirm('¿Eliminar a ' + a.nombre + '? Sus sesiones pasadas se conservan.')){ borrar('alumnos', id); v.remove(); pintar(); } };
+}
+function modalCelda(d, f){
+  const x = horarioDe(trimHorario, d, f);
+  const gs = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  let tipo = x ? x.tipo : 'refuerzo', mod = x ? (x.modalidad || 'grupo') : 'grupo';
+  const v = modal(`<h3>${DIAS[d-1]} · ${FRANJAS[f].ini}–${FRANJAS[f].fin}</h3>
+    <label class="lab">Grupo</label><select id="mcGrupo"><option value="">— Libre —</option>${gs.map(g => `<option value="${g.id}" ${x && x.grupoId===g.id?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>
+    <label class="lab">Tipo</label><div class="seg tipo" id="mcTipo">${['refuerzo','cotutoria'].map(k => `<button data-v="${k}" class="${tipo===k?'act':''}">${TIPOS[k]}</button>`).join('')}</div>
+    <label class="lab">Tipo de apoyo habitual</label><div class="seg" id="mcMod">${Object.entries(MODALIDADES).map(([k,vv]) => `<button data-v="${k}" class="${mod===k?'act':''}" style="font-size:13px">${k==='flexible'?'Agrup. flexible':vv}</button>`).join('')}</div>
+    <div class="fila" style="margin-top:18px"><button class="btn sec" style="flex:1" id="mcCancelar">Cancelar</button><button class="btn" style="flex:1" id="mcOk">Guardar</button></div>`);
+  const seg = (sel, fn) => v.querySelector(sel).onclick = e => { const b = e.target.closest('button'); if (!b) return; v.querySelectorAll(sel + ' button').forEach(x => x.classList.toggle('act', x === b)); fn(b.dataset.v); };
+  seg('#mcTipo', k => tipo = k); seg('#mcMod', k => mod = k);
+  v.querySelector('#mcCancelar').onclick = () => v.remove();
+  v.querySelector('#mcOk').onclick = () => {
+    const gid = v.querySelector('#mcGrupo').value;
+    if (!gid){ if (x) borrar('horario', x.id); }
+    else poner('horario', Object.assign(x || {id: uid('h'), trimestreId: trimHorario, dia: d, franja: f}, {grupoId: gid, tipo, modalidad: mod}));
+    v.remove(); pintar();
+  };
+}
+function modalPendiente(id){
+  const p = id ? db.pendientes[id] : null;
+  const gs = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+  const v = modal(`<h3>${p ? 'Editar pendiente' : 'Nuevo pendiente'}</h3>
+    <label class="lab">Qué queda pendiente</label><input type="text" id="mpTexto" value="${h(p ? p.texto : '')}">
+    <label class="lab">Grupo</label><select id="mpGrupo">${gs.map(g => `<option value="${g.id}" ${(p ? p.grupoId : filtroPend)===g.id?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>
+    <div class="fila" style="margin-top:18px">${p ? '<button class="btn peligro" id="mpBorrar">Eliminar</button>' : ''}<button class="btn sec" style="flex:1" id="mpCancelar">Cancelar</button><button class="btn" style="flex:1" id="mpOk">Guardar</button></div>`);
+  v.querySelector('#mpCancelar').onclick = () => v.remove();
+  v.querySelector('#mpOk').onclick = () => {
+    const t = v.querySelector('#mpTexto').value.trim(); if (!t) return;
+    poner('pendientes', Object.assign(p || {id: uid('p'), creado: hoyISO(), estado:'abierto', alumnos:[]}, {texto: t, grupoId: v.querySelector('#mpGrupo').value}));
+    v.remove(); pintar();
+  };
+  if (p) v.querySelector('#mpBorrar').onclick = () => { if (confirm('¿Eliminar este pendiente?')){ borrar('pendientes', id); v.remove(); pintar(); } };
+}
+
+/* ================= Acciones ================= */
+const ACC = {
+  dia: el => { fechaHoy = sumarDias(fechaHoy, +el.dataset.n); pintar(); },
+  irHoy: () => { fechaHoy = hoyISO(); pintar(); },
+  abrirSesion: el => abrirSesion(+el.dataset.f),
+  sincronizar: () => sincronizar(true),
+  cancelarSesion: () => { sesionEdit = null; document.body.classList.remove('en-sesion'); pintar(); },
+  guardarSesion: () => guardarSesion(),
+  borrarSesion: () => {
+    if (!confirm('¿Eliminar esta sesión?')) return;
+    const s = sesionEdit;
+    lista('pendientes').filter(p => p.sesionOrigen === s.id).forEach(p => borrar('pendientes', p.id));
+    lista('pendientes').filter(p => p.sesionCierre === s.id).forEach(p => { p.estado = 'abierto'; delete p.cerrado; delete p.sesionCierre; poner('pendientes', p); });
+    borrar('sesiones', s.id); sesionEdit = null; document.body.classList.remove('en-sesion'); pintar();
+  },
+  tipo: el => { leerCampos(); sesionEdit.tipo = el.dataset.v; pintar(); },
+  modalidad: el => {
+    leerCampos(); const s = sesionEdit; s.modalidad = el.dataset.v;
+    Object.values(s.alumnos).forEach(a => a.presente = s.modalidad === 'grupo');
+    pintar();
+  },
+  presente: el => {
+    leerCampos(); const s = sesionEdit; const st = s.alumnos[el.dataset.id];
+    if (s.modalidad === 'individual'){ Object.entries(s.alumnos).forEach(([id, a]) => a.presente = id === el.dataset.id ? !st.presente : false); }
+    else st.presente = !st.presente;
+    pintar();
+  },
+  part: el => { leerCampos(); const st = sesionEdit.alumnos[el.dataset.id]; st.part = st.part === el.dataset.v ? '' : el.dataset.v; pintar(); },
+  partTodos: el => { leerCampos(); Object.values(sesionEdit.alumnos).forEach(a => { if (a.presente) a.part = el.dataset.v; }); pintar(); },
+  verNota: el => { leerCampos(); sesionEdit.alumnos[el.dataset.id]._abierta = true; pintar(); const i = document.querySelector(`[data-nota="${el.dataset.id}"]`); if (i) i.focus(); },
+  area: el => { leerCampos(); const a = sesionEdit.areas; const v = el.dataset.v; const i = a.indexOf(v); i >= 0 ? a.splice(i,1) : a.push(v); pintar(); },
+  addTrab: () => { leerCampos(); const i = document.getElementById('nuevoTrab'); const t = i.value.trim(); if (!t) return; addTrabajo(t); pintar(); document.getElementById('nuevoTrab').focus(); },
+  estadoTrab: el => { leerCampos(); const t = sesionEdit.trabajo.find(x => x.id === el.dataset.id); t.estado = t.estado === 'conseguido' ? 'pendiente' : 'conseguido'; pintar(); },
+  quitarTrab: el => { leerCampos(); sesionEdit.trabajo = sesionEdit.trabajo.filter(x => x.id !== el.dataset.id); pintar(); },
+  revisar: el => { leerCampos(); const id = el.dataset.id; revisiones[id] = revisiones[id] === el.dataset.v ? '' : el.dataset.v; if (!revisiones[id]) delete revisiones[id]; pintar(); },
+  filtroPend: el => { filtroPend = el.dataset.v; pintar(); },
+  verCerrados: () => { verCerrados = !verCerrados; pintar(); },
+  nuevoPend: () => modalPendiente(''),
+  editarPend: el => modalPendiente(el.dataset.id),
+  cerrarPend: el => { const p = db.pendientes[el.dataset.id]; p.estado = el.dataset.v; p.cerrado = hoyISO(); poner('pendientes', p); aviso(el.dataset.v === 'conseguido' ? '¡Conseguido!' : 'Descartado'); pintar(); },
+  reabrirPend: el => { const p = db.pendientes[el.dataset.id]; p.estado = 'abierto'; delete p.cerrado; delete p.sesionCierre; poner('pendientes', p); pintar(); },
+  fichaAlumno: el => { detalle = {alumno: el.dataset.id}; pintar(); window.scrollTo(0,0); },
+  volverAlumnado: () => { detalle = null; pintar(); },
+  resumenDiario: el => generarDoc('resumenDiario', {fecha: document.getElementById('fechaResumen').value}, el),
+  informeTrimestral: el => generarDoc('informeTrimestral', {trimestreId: document.getElementById('trimInforme').value}, el),
+  secAjustes: el => { secAjustes = el.dataset.v; pintar(); window.scrollTo(0,0); },
+  guardarAjustes: () => { poner('ajustes', Object.assign({}, ajustes(), {docente: document.getElementById('ajDocente').value.trim(), centro: document.getElementById('ajCentro').value.trim()})); aviso('Guardado'); },
+  editarGrupo: el => modalGrupo(el.dataset.id),
+  pegarLista: el => modalPegarLista(el.dataset.id),
+  editarAlumno: el => modalAlumno(el.dataset.id),
+  trimHorario: el => { trimHorario = el.dataset.v; pintar(); },
+  celdaHorario: el => { if (!lista('grupos').length){ aviso('Crea antes algún grupo'); return; } modalCelda(+el.dataset.d, +el.dataset.f); },
+  copiarHorario: () => {
+    const trims = lista('trimestres').sort((a,b) => a.inicio.localeCompare(b.inicio));
+    const i = trims.findIndex(t => t.id === trimHorario);
+    if (i <= 0){ aviso('No hay un trimestre anterior'); return; }
+    const origen = lista('horario').filter(x => x.trimestreId === trims[i-1].id);
+    if (!origen.length){ aviso('El trimestre anterior no tiene horario'); return; }
+    if (lista('horario').some(x => x.trimestreId === trimHorario) && !confirm('Se sustituirá el horario de este trimestre. ¿Seguir?')) return;
+    lista('horario').filter(x => x.trimestreId === trimHorario).forEach(x => borrar('horario', x.id));
+    origen.forEach(x => poner('horario', Object.assign({}, x, {id: uid('h'), trimestreId: trimHorario})));
+    aviso('Horario copiado'); pintar();
+  },
+  guardarTrimestres: () => {
+    document.querySelectorAll('[data-trim]').forEach(el => { const t = db.trimestres[el.dataset.trim]; if (t[el.dataset.k] !== el.value){ t[el.dataset.k] = el.value; poner('trimestres', t); } });
+    aviso('Fechas guardadas');
+  },
+  probarConexion: async () => {
+    const url = document.getElementById('cxUrl').value.trim(), clave = document.getElementById('cxClave').value;
+    try{ const r = await fetch(url, {method:'POST', body: JSON.stringify({accion:'ping', clave})}); const j = await r.json(); aviso(j.ok ? 'Conexión correcta ✓' : 'Error: ' + j.error); }
+    catch(e){ aviso('No se pudo conectar. Revisa la dirección.'); }
+  },
+  guardarConexion: () => {
+    conexion = {url: document.getElementById('cxUrl').value.trim(), clave: document.getElementById('cxClave').value};
+    localStorage.setItem(LS_CONEX, JSON.stringify(conexion));
+    // Al conectar por primera vez, subir todo lo local
+    COLECCIONES.forEach(c => Object.keys(db[c]).forEach(id => { db._cambios[c] = db._cambios[c] || {}; db._cambios[c][id] = true; }));
+    guardarLocal(); aviso('Conexión guardada'); sincronizar(true); secAjustes = ''; pintar();
+  },
+  exportar: () => {
+    const b = new Blob([JSON.stringify(db, null, 1)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'refuerzapp-copia-' + hoyISO() + '.json'; a.click();
+  },
+  importar: () => {
+    const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json';
+    i.onchange = () => { const r = new FileReader(); r.onload = () => {
+      try{ const d = JSON.parse(r.result); if (!d.sesiones) throw 0; if (!confirm('Se sustituirán los datos de este móvil por los de la copia. ¿Seguir?')) return;
+        db = d; COLECCIONES.forEach(c => { db[c] = db[c] || {}; db._cambios[c] = {}; Object.keys(db[c]).forEach(id => db._cambios[c][id] = true); });
+        guardarLocal(); aviso('Copia importada'); programarSync(); pintar();
+      }catch(e){ aviso('El archivo no es una copia válida'); } }; r.readAsText(i.files[0]); };
+    i.click();
+  },
+};
+document.addEventListener('click', e => {
+  const v = e.target.closest('[data-vista]');
+  if (v){ secAjustes = ''; irA(v.dataset.vista); return; }
+  const el = e.target.closest('[data-accion]');
+  if (el && ACC[el.dataset.accion]){ e.preventDefault(); ACC[el.dataset.accion](el); }
+});
+document.addEventListener('change', e => {
+  if (sesionEdit && e.target.dataset.campo === 'grupoId'){ leerCampos(); revisiones = {}; prepararAlumnos(); pintar(); }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.id === 'nuevoTrab'){ e.preventDefault(); ACC.addTrab(); }
+});
+window.addEventListener('beforeunload', e => { if (sesionEdit){ e.preventDefault(); e.returnValue = ''; } });
+
+/* ================= Arranque ================= */
+pintar(); pintarEstado();
+if (conexion.url) sincronizar();
+setInterval(() => { if (!sesionEdit) sincronizar(); }, 5 * 60 * 1000);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
