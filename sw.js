@@ -1,4 +1,4 @@
-const CACHE = 'refuerzapp-v1.0.0';
+const CACHE = 'refuerzapp-v1.0.1';
 const ARCHIVOS = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon.svg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARCHIVOS)).then(() => self.skipWaiting()));
