@@ -156,6 +156,23 @@ function fechaLarga(s){
 }
 function fechaCorta(s){ const p = s.split('-'); return p[2] + '/' + p[1] + '/' + p[0]; }
 function nombreAl(d, id){ return d.alumnos[id] ? d.alumnos[id].nombre : '(alumno/a eliminado)'; }
+/* Servidor: nombre y apellidos: se muestran «Nombre Apellidos» y se ordenan por apellidos */
+const PARTICULAS = new Set(['de','del','la','las','los','y','san','santa','da','das','do','dos','van','von','di']);
+function partirNombre(completo){
+  const w = String(completo || '').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return {pila: w.join(' '), apellidos: ''};
+  const tomarApellido = fin => { let i = fin; while (i - 1 > 0 && PARTICULAS.has(w[i-1].toLowerCase())) i--; return i; };
+  let ini = tomarApellido(w.length - 1);
+  if (ini > 1) ini = tomarApellido(ini - 1);
+  if (ini < 1) ini = 1;
+  return {pila: w.slice(0, ini).join(' '), apellidos: w.slice(ini).join(' ')};
+}
+function pilaDe(a){ return a.pila != null ? a.pila : partirNombre(a.nombre).pila; }
+function apellidosDe(a){ return a.apellidos != null ? a.apellidos : partirNombre(a.nombre).apellidos; }
+function ordenAlumnos(a, b){
+  const sin = s => s.replace(/^((de|del|la|las|los)\s+)+/i, '');
+  return (sin(apellidosDe(a)) + ' ' + pilaDe(a)).localeCompare(sin(apellidosDe(b)) + ' ' + pilaDe(b), 'es', {sensitivity:'base'});
+}
 function nombreGr(d, id){ return d.grupos[id] ? d.grupos[id].nombre : '(grupo eliminado)'; }
 function horas(min){ return String(Math.round(min / 6) / 10).replace('.', ','); }
 
@@ -211,7 +228,7 @@ function resumenDiario(fecha){
     const pres = Object.keys(s.alumnos || {}).filter(k => s.alumnos[k].presente);
     if (s.tipo !== 'sustitucion' && pres.length){
       const filas = [['Alumno/a','Participación','Observación']];
-      pres.sort((x,y) => nombreAl(d,x).localeCompare(nombreAl(d,y),'es')).forEach(id => {
+      pres.sort((x,y) => d.alumnos[x] && d.alumnos[y] ? ordenAlumnos(d.alumnos[x], d.alumnos[y]) : nombreAl(d,x).localeCompare(nombreAl(d,y),'es')).forEach(id => {
         const a = s.alumnos[id];
         filas.push([nombreAl(d, id), a.part ? PART[a.part] : '—', a.nota || '']);
       });
@@ -295,7 +312,7 @@ function informeTrimestral(tid){
   // 3. Seguimiento del alumnado
   h1(b, '3. Seguimiento individual del alumnado');
   grupos.forEach(g => {
-    const als = Object.values(d.alumnos).filter(a => a.grupoId === g).sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
+    const als = Object.values(d.alumnos).filter(a => a.grupoId === g).sort(ordenAlumnos);
     const filas = [['Alumno/a','Sesiones','Activa','Media','Poca','Tendencia']];
     const notas = [];
     als.forEach(a => {
@@ -309,7 +326,7 @@ function informeTrimestral(tid){
     tabla(b, filas);
     if (notas.length){
       h3(b, 'Observaciones individuales');
-      notas.sort((x,y) => (x[0] + x[1]).localeCompare(y[0] + y[1], 'es')).forEach(n => vineta(b, n[0] + ' (' + fechaCorta(n[1]) + '): ' + n[2]));
+      notas.forEach(n => vineta(b, n[0] + ' (' + fechaCorta(n[1]) + '): ' + n[2]));
     }
   });
 

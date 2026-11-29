@@ -160,7 +160,7 @@ body.en-sesion nav{display:none}
 
 <script>
 'use strict';
-const VERSION = '1.0.2';
+const VERSION = '1.0.3';
 
 /* ================= Constantes ================= */
 const FRANJAS = [
@@ -232,7 +232,25 @@ function fechaLarga(s){ const t = deISO(s).toLocaleDateString('es-ES', {weekday:
 function fechaCorta(s){ return deISO(s).toLocaleDateString('es-ES', {day:'numeric', month:'short'}); }
 function trimestreDe(s){ return lista('trimestres').find(t => s >= t.inicio && s <= t.fin) || null; }
 function grupo(id){ return db.grupos[id] && !db.grupos[id].borrado ? db.grupos[id] : null; }
-function alumnosDe(gid){ return lista('alumnos').filter(a => a.grupoId === gid).sort((a,b) => a.nombre.localeCompare(b.nombre, 'es')); }
+function alumnosDe(gid){ return lista('alumnos').filter(a => a.grupoId === gid).sort(ordenAlumnos); }
+/* Nombre y apellidos: se muestran «Nombre Apellidos» y se ordenan por apellidos */
+const PARTICULAS = new Set(['de','del','la','las','los','y','san','santa','da','das','do','dos','van','von','di']);
+function partirNombre(completo){
+  const w = String(completo || '').trim().split(/\s+/).filter(Boolean);
+  if (w.length < 2) return {pila: w.join(' '), apellidos: ''};
+  const tomarApellido = fin => { let i = fin; while (i - 1 > 0 && PARTICULAS.has(w[i-1].toLowerCase())) i--; return i; };
+  let ini = tomarApellido(w.length - 1);
+  if (ini > 1) ini = tomarApellido(ini - 1);
+  if (ini < 1) ini = 1;
+  return {pila: w.slice(0, ini).join(' '), apellidos: w.slice(ini).join(' ')};
+}
+function pilaDe(a){ return a.pila != null ? a.pila : partirNombre(a.nombre).pila; }
+function apellidosDe(a){ return a.apellidos != null ? a.apellidos : partirNombre(a.nombre).apellidos; }
+function ordenAlumnos(a, b){
+  const sin = s => s.replace(/^((de|del|la|las|los)\s+)+/i, '');
+  return (sin(apellidosDe(a)) + ' ' + pilaDe(a)).localeCompare(sin(apellidosDe(b)) + ' ' + pilaDe(b), 'es', {sensitivity:'base'});
+}
+
 function horarioDe(tid, dia, f){ return lista('horario').find(x => x.trimestreId === tid && x.dia === dia && x.franja === f) || null; }
 function sesionId(fecha, f){ return 's_' + fecha + '_' + f; }
 function pendAbiertos(gid){ return lista('pendientes').filter(p => p.estado === 'abierto' && (!gid || p.grupoId === gid)).sort((a,b) => a.creado.localeCompare(b.creado)); }
@@ -414,7 +432,7 @@ function vSesion(){
         html += `<div class="alu ${st.presente?'':'off'}"><div class="fila"><div class="nombre" data-accion="presente" data-id="${a.id}"><span class="check"></span>${h(a.nombre)}</div>
           ${st.presente ? `<button class="enlace" data-accion="verNota" data-id="${a.id}">${st.nota ? 'Nota ✎' : '+ Nota'}</button>` : ''}</div>
           ${st.presente ? `<div class="part">${['alta','media','baja'].map(k => `<button data-accion="part" data-id="${a.id}" data-v="${k}" class="${st.part===k?'act':''}">${PART_CORTA[k]}</button>`).join('')}</div>
-          ${st.nota || st._abierta ? `<div class="nota-alu"><input type="text" data-nota="${a.id}" value="${h(st.nota)}" placeholder="Observación sobre ${h(a.nombre.split(' ')[0])}"></div>` : ''}` : ''}
+          ${st.nota || st._abierta ? `<div class="nota-alu"><input type="text" data-nota="${a.id}" value="${h(st.nota)}" placeholder="Observación sobre ${h(pilaDe(a))}"></div>` : ''}` : ''}
         </div>`;
       });
     }
@@ -433,7 +451,7 @@ function vSesion(){
   if (db.sesiones[s.id] && !db.sesiones[s.id].borrado) html += `<button class="btn peligro bloque" style="margin-top:18px" data-accion="borrarSesion">Eliminar esta sesión</button>`;
   return html;
 }
-function nombres(ids){ return ids.map(id => db.alumnos[id] ? db.alumnos[id].nombre.split(' ')[0] : '').filter(Boolean).join(', '); }
+function nombres(ids){ return ids.map(id => db.alumnos[id] ? pilaDe(db.alumnos[id]) : '').filter(Boolean).join(', '); }
 function leerCampos(){
   if (!sesionEdit) return;
   document.querySelectorAll('[data-campo]').forEach(el => { sesionEdit[el.dataset.campo] = el.value; });
@@ -691,26 +709,33 @@ function modalGrupo(id){
   };
 }
 function modalPegarLista(gid){
-  const v = modal(`<h3>Añadir alumnado</h3><p class="peq">Escribe o pega los nombres, uno por línea.</p>
-    <textarea id="mlTexto" style="min-height:180px" placeholder="Lucía García Pérez&#10;Hugo Martínez López"></textarea>
+  const v = modal(`<h3>Añadir alumnado</h3><p class="peq">Uno por línea. Mejor en formato <b>Apellidos, Nombre</b> (como en las listas de Séneca); si escribes «Nombre Apellido Apellido», la app separa los apellidos sola y puedes corregirlo después.</p>
+    <textarea id="mlTexto" style="min-height:180px" placeholder="García Pérez, Lucía&#10;Martínez de la Torre, Hugo"></textarea>
     <div class="fila" style="margin-top:14px"><button class="btn sec" style="flex:1" id="mlCancelar">Cancelar</button><button class="btn" style="flex:1" id="mlOk">Añadir</button></div>`);
   v.querySelector('#mlCancelar').onclick = () => v.remove();
   v.querySelector('#mlOk').onclick = () => {
     const nombres = v.querySelector('#mlTexto').value.split(/\r?\n/).map(s => s.replace(/^\s*\d+[\.\-\)]\s*/, '').trim()).filter(Boolean);
     const existentes = new Set(alumnosDe(gid).map(a => a.nombre.toLowerCase()));
     let n = 0;
-    nombres.forEach(nom => { if (!existentes.has(nom.toLowerCase())){ poner('alumnos', {id: uid('a'), grupoId: gid, nombre: nom}); n++; } });
+    nombres.forEach(linea => {
+      let pila, apellidos;
+      if (linea.includes(',')){ const i = linea.indexOf(','); apellidos = linea.slice(0, i).trim(); pila = linea.slice(i + 1).trim(); }
+      else ({pila, apellidos} = partirNombre(linea));
+      const nom = (pila + ' ' + apellidos).trim();
+      if (nom && !existentes.has(nom.toLowerCase())){ poner('alumnos', {id: uid('a'), grupoId: gid, nombre: nom, pila, apellidos}); existentes.add(nom.toLowerCase()); n++; }
+    });
     v.remove(); aviso(n + ' añadido' + (n === 1 ? '' : 's')); pintar();
   };
 }
 function modalAlumno(id){
   const a = db.alumnos[id];
   const gs = lista('grupos');
-  const v = modal(`<h3>Editar alumno/a</h3><label class="lab">Nombre</label><input type="text" id="maNombre" value="${h(a.nombre)}">
+  const v = modal(`<h3>Editar alumno/a</h3><label class="lab">Nombre</label><input type="text" id="maPila" value="${h(pilaDe(a))}">
+    <label class="lab">Apellidos</label><input type="text" id="maApellidos" value="${h(apellidosDe(a))}">
     <label class="lab">Grupo</label><select id="maGrupo">${gs.map(g => `<option value="${g.id}" ${g.id===a.grupoId?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>
     <div class="fila" style="margin-top:18px"><button class="btn peligro" id="maBorrar">Eliminar</button><button class="btn sec" style="flex:1" id="maCancelar">Cancelar</button><button class="btn" style="flex:1" id="maOk">Guardar</button></div>`);
   v.querySelector('#maCancelar').onclick = () => v.remove();
-  v.querySelector('#maOk').onclick = () => { const n = v.querySelector('#maNombre').value.trim(); if (!n) return; a.nombre = n; a.grupoId = v.querySelector('#maGrupo').value; poner('alumnos', a); v.remove(); pintar(); };
+  v.querySelector('#maOk').onclick = () => { const pila = v.querySelector('#maPila').value.trim(), ape = v.querySelector('#maApellidos').value.trim(); if (!pila) return; a.pila = pila; a.apellidos = ape; a.nombre = (pila + ' ' + ape).trim(); a.grupoId = v.querySelector('#maGrupo').value; poner('alumnos', a); v.remove(); pintar(); };
   v.querySelector('#maBorrar').onclick = () => { if (confirm('¿Eliminar a ' + a.nombre + '? Sus sesiones pasadas se conservan.')){ borrar('alumnos', id); v.remove(); pintar(); } };
 }
 function modalCelda(d, f){
