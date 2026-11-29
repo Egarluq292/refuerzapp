@@ -160,7 +160,7 @@ body.en-sesion nav{display:none}
 
 <script>
 'use strict';
-const VERSION = '1.0.1';
+const VERSION = '1.0.2';
 
 /* ================= Constantes ================= */
 const FRANJAS = [
@@ -858,7 +858,10 @@ window.addEventListener('beforeunload', e => { if (sesionEdit){ e.preventDefault
 /* ================= Arranque ================= */
 pintar(); pintarEstado();
 if (conexion.url) sincronizar();
-setInterval(() => { if (!sesionEdit) sincronizar(); }, 5 * 60 * 1000);
+// Sincronizar al volver a la app (cambio de pestaña, desbloqueo del móvil) y cada minuto mientras está a la vista
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
+window.addEventListener('focus', () => sincronizar());
+setInterval(() => { if (document.visibilityState === 'visible' && !sesionEdit) sincronizar(); }, 60 * 1000);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
 </body>
