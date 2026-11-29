@@ -285,7 +285,7 @@ function informeTrimestral(tid){
   ses.forEach(s => { porTipo[s.tipo].n++; porTipo[s.tipo].m += FRANJAS[s.franja].min; });
   const totM = ses.reduce((m, s) => m + FRANJAS[s.franja].min, 0);
   const filasT = [['Tipo','Sesiones','Horas','% del tiempo']];
-  Object.keys(porTipo).forEach(k => filasT.push([TIPOS[k], String(porTipo[k].n), horas(porTipo[k].m), totM ? Math.round(porTipo[k].m / totM * 100) + ' %' : '—']));
+  Object.keys(porTipo).filter(k => k !== 'cotutoria' || porTipo[k].n).forEach(k => filasT.push([TIPOS[k], String(porTipo[k].n), horas(porTipo[k].m), totM ? Math.round(porTipo[k].m / totM * 100) + ' %' : '—']));
   filasT.push(['Total', String(ses.length), horas(totM), '100 %']);
   tabla(b, filasT);
   if (porTipo.sustitucion.m){

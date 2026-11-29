@@ -160,7 +160,7 @@ body.en-sesion nav{display:none}
 
 <script>
 'use strict';
-const VERSION = '1.0.3';
+const VERSION = '1.0.4';
 
 /* ================= Constantes ================= */
 const FRANJAS = [
@@ -171,7 +171,8 @@ const FRANJAS = [
   {ini:'13:15', fin:'14:00', min:45},
 ];
 const DIAS = ['Lunes','Martes','Miércoles','Jueves','Viernes'];
-const TIPOS = {refuerzo:'Refuerzo', sustitucion:'Sustitución', cotutoria:'Cotutoría'};
+const TIPOS = {refuerzo:'Refuerzo', sustitucion:'Sustitución'};
+const TIPO_NOMBRE = {refuerzo:'Refuerzo', sustitucion:'Sustitución', cotutoria:'Cotutoría'}; // «cotutoria» solo para sesiones antiguas
 const MODALIDADES = {individual:'Individual', grupo:'Grupo', flexible:'Agrupamiento flexible'};
 const PARTICIPACION = {alta:'Participa activamente', media:'Participación media', baja:'Poca participación'};
 const PART_CORTA = {alta:'Activa', media:'Media', baja:'Poca'};
@@ -353,7 +354,7 @@ function vHoy(){
     html += `<div class="card franja ${ses ? 'hecha' : ''} ${g ? '' : 'libre'}" data-accion="abrirSesion" data-f="${i}">
       <div class="hora">${f.ini}<span>${f.fin}</span></div>
       <div class="info">
-        <div class="fila entre"><div class="grupo">${g ? h(g.nombre) : 'Sin grupo asignado'}</div>${tipo ? `<span class="etq ${tipo}">${TIPOS[tipo]}</span>` : ''}</div>
+        <div class="fila entre"><div class="grupo">${g ? h(g.nombre) : 'Sin grupo asignado'}</div>${tipo ? `<span class="etq ${tipo}">${TIPO_NOMBRE[tipo] || ''}</span>` : ''}</div>
         <div class="peq" style="margin-top:4px">${ses ? '✓ Registrada' + (ses.modalidad && ses.tipo !== 'sustitucion' ? ' · ' + MODALIDADES[ses.modalidad] : '') : g ? 'Toca para registrar' : 'Toca para registrar una sustitución u otra sesión'}${npend ? ` · <span style="color:var(--pen);font-weight:600">${npend} pendiente${npend>1?'s':''}</span>` : ''}</div>
       </div>
       <div class="flecha">›</div>
@@ -380,6 +381,7 @@ function abrirSesion(f){
       alumnos:{}, areas:[], trabajo:[], observaciones:'', sustituye:'', revisados:{}};
     prepararAlumnos();
   }
+  if (sesionEdit.tipo === 'cotutoria') sesionEdit.tipo = 'refuerzo';
   revisiones = Object.assign({}, sesionEdit.revisados || {});
   document.body.classList.add('en-sesion');
   pintar(); window.scrollTo(0,0);
@@ -581,7 +583,7 @@ function vInformes(){
     const ses = lista('sesiones').filter(s => s.fecha >= t.inicio && s.fecha <= t.fin);
     const horas = k => (ses.filter(s => s.tipo === k).reduce((m, s) => m + FRANJAS[s.franja].min, 0) / 60).toLocaleString('es-ES', {maximumFractionDigits:1});
     resumen = `<div class="card"><div class="fila entre"><b>${h(t.nombre)}</b><span class="peq">${ses.length} sesiones</span></div>
-      <div class="cifras" style="margin-top:10px"><div><b style="color:var(--ref)">${horas('refuerzo')} h</b><span>Refuerzo</span></div><div><b style="color:var(--sus)">${horas('sustitucion')} h</b><span>Sustitución</span></div><div><b style="color:var(--cot)">${horas('cotutoria')} h</b><span>Cotutoría</span></div></div></div>`;
+      <div class="cifras" style="margin-top:10px;grid-template-columns:repeat(2,1fr)"><div><b style="color:var(--ref)">${horas('refuerzo')} h</b><span>Refuerzo</span></div><div><b style="color:var(--sus)">${horas('sustitucion')} h</b><span>Sustitución</span></div></div></div>`;
   }
   return `${resumen}
   <div class="titulo">Resumen diario</div>
@@ -656,7 +658,7 @@ function vAjHorario(){
     html += `<div class="h">${f.ini}<br>${f.fin}</div>`;
     for (let d = 1; d <= 5; d++){
       const x = horarioDe(trimHorario, d, i); const g = x ? grupo(x.grupoId) : null;
-      html += `<div class="celda ${g ? x.tipo : ''}" data-accion="celdaHorario" data-d="${d}" data-f="${i}">${g ? `<b>${h(g.nombre)}</b><span>${x.tipo === 'cotutoria' ? 'Cotut.' : 'Ref.'}${x.modalidad ? ' · ' + ({individual:'Ind.', grupo:'Gr.', flexible:'Flex.'})[x.modalidad] : ''}</span>` : '<span style="color:#B4BCC8">+</span>'}</div>`;
+      html += `<div class="celda ${g ? x.tipo : ''}" data-accion="celdaHorario" data-d="${d}" data-f="${i}">${g ? `<b>${h(g.nombre)}</b><span>${x.modalidad ? ({individual:'Individual', grupo:'Grupo', flexible:'Flexible'})[x.modalidad] : ''}</span>` : '<span style="color:#B4BCC8">+</span>'}</div>`;
     }
   });
   html += `</div><p class="peq" style="margin-bottom:0">Las sustituciones no se programan: se registran el día que ocurren tocando una franja.</p></div>
@@ -741,14 +743,13 @@ function modalAlumno(id){
 function modalCelda(d, f){
   const x = horarioDe(trimHorario, d, f);
   const gs = lista('grupos').sort((a,b) => a.nombre.localeCompare(b.nombre,'es'));
-  let tipo = x ? x.tipo : 'refuerzo', mod = x ? (x.modalidad || 'grupo') : 'grupo';
+  let tipo = 'refuerzo', mod = x ? (x.modalidad || 'grupo') : 'grupo';
   const v = modal(`<h3>${DIAS[d-1]} · ${FRANJAS[f].ini}–${FRANJAS[f].fin}</h3>
     <label class="lab">Grupo</label><select id="mcGrupo"><option value="">— Libre —</option>${gs.map(g => `<option value="${g.id}" ${x && x.grupoId===g.id?'selected':''}>${h(g.nombre)}</option>`).join('')}</select>
-    <label class="lab">Tipo</label><div class="seg tipo" id="mcTipo">${['refuerzo','cotutoria'].map(k => `<button data-v="${k}" class="${tipo===k?'act':''}">${TIPOS[k]}</button>`).join('')}</div>
-    <label class="lab">Tipo de apoyo habitual</label><div class="seg" id="mcMod">${Object.entries(MODALIDADES).map(([k,vv]) => `<button data-v="${k}" class="${mod===k?'act':''}" style="font-size:13px">${k==='flexible'?'Agrup. flexible':vv}</button>`).join('')}</div>
+        <label class="lab">Tipo de apoyo habitual</label><div class="seg" id="mcMod">${Object.entries(MODALIDADES).map(([k,vv]) => `<button data-v="${k}" class="${mod===k?'act':''}" style="font-size:13px">${k==='flexible'?'Agrup. flexible':vv}</button>`).join('')}</div>
     <div class="fila" style="margin-top:18px"><button class="btn sec" style="flex:1" id="mcCancelar">Cancelar</button><button class="btn" style="flex:1" id="mcOk">Guardar</button></div>`);
   const seg = (sel, fn) => v.querySelector(sel).onclick = e => { const b = e.target.closest('button'); if (!b) return; v.querySelectorAll(sel + ' button').forEach(x => x.classList.toggle('act', x === b)); fn(b.dataset.v); };
-  seg('#mcTipo', k => tipo = k); seg('#mcMod', k => mod = k);
+  seg('#mcMod', k => mod = k);
   v.querySelector('#mcCancelar').onclick = () => v.remove();
   v.querySelector('#mcOk').onclick = () => {
     const gid = v.querySelector('#mcGrupo').value;
